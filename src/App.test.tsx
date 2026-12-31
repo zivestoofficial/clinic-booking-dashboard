@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
 import { App } from './App'
 import { listAppointments, seed, setDemoMode } from './lib/api'
 import { addDays, toISODate, validate } from './lib/appointments'
@@ -102,4 +103,38 @@ it('shows the week as a chart and as a table', async () => {
   open('#/')
   const table = await screen.findByRole('table', { name: 'Appointments per day' })
   expect(within(table).getAllByRole('row')).toHaveLength(8)
+})
+
+it('exports every matching appointment, not only the page on screen', async () => {
+  let file: Blob | undefined
+  // jsdom has no object URLs and cannot download, so both are replaced here.
+  URL.createObjectURL = vi.fn((blob: Blob | MediaSource) => {
+    file = blob as Blob
+    return 'blob:test'
+  })
+  URL.revokeObjectURL = vi.fn()
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+  const user = open('#/appointments')
+  await user.selectOptions(await screen.findByLabelText('Status'), 'Booked')
+  const found = parseInt(screen.getByText(/^\d+ found$/).textContent!)
+  expect(found).toBeGreaterThan(10)
+  await user.click(screen.getByRole('button', { name: 'Export to CSV' }))
+  expect(click).toHaveBeenCalledOnce()
+  click.mockRestore()
+
+  const text = await new Promise<string>((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.readAsText(file!)
+  })
+  const lines = text.split('\r\n').slice(1)
+  expect(lines).toHaveLength(found)
+  expect(lines.every((line) => line.endsWith(',booked'))).toBe(true)
+})
+
+it('turns export off when nothing matches', async () => {
+  const user = open('#/appointments')
+  await user.type(await screen.findByLabelText('Search'), 'zzz')
+  expect(screen.getByRole('button', { name: 'Export to CSV' })).toBeDisabled()
 })
