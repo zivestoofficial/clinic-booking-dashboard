@@ -10,6 +10,7 @@ A sample project by Zivesto. It is not client work: the clinic, the patients and
 
 - Shows today's patients and a chart of the next seven days
 - Lists appointments with search, filters and pages
+- Exports the filtered list to a CSV file for Excel or Google Sheets
 - Books, edits, completes and cancels appointments
 - Stops two bookings for the same doctor less than 30 minutes apart
 - Works on a phone and with a keyboard
