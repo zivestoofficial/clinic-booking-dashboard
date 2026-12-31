@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { WithAppointments } from '../WithAppointments'
 import { filterAppointments, formatDay, paginate } from '../lib/appointments'
+import { downloadCsv, toCsv } from '../lib/csv'
 import { DOCTORS, STATUSES, type Status } from '../types'
 
 const PAGE_SIZE = 10
@@ -80,6 +81,13 @@ export function Appointments() {
                   </select>
                 </label>
                 <p role="status">{found.length} found</p>
+                <button
+                  type="button"
+                  disabled={!found.length}
+                  onClick={() => downloadCsv('appointments.csv', toCsv(found))}
+                >
+                  Export to CSV
+                </button>
               </search>
 
               {rows.length ? (
